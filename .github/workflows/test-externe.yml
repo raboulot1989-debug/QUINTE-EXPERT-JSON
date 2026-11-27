@@ -1,0 +1,21 @@
+name: Test JSON externe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-externe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Verification connexion externe
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            "https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35&current=temperature_2m" \
+            -o externe.json
+          python3 -m json.tool externe.json > /dev/null
+          echo "SUCCES : JSON externe valide"
