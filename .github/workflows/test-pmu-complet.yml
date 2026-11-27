@@ -1,3 +1,5 @@
+
+
 name: Test PMU complet
 
 on:
@@ -12,22 +14,27 @@ jobs:
     timeout-minutes: 3
 
     steps:
-      - name: Controle des donnees PMU
+      - name: Controle des trois JSON PMU
         run: |
           DATE=$(TZ=Europe/Paris date -d yesterday +%d%m%Y)
-          BASE="https://offline.turfinfo.api.pmu.fr/rest/client/7/programme/$DATE/R1/C1"
+          BASE="https://online.turfinfo.api.pmu.fr/rest/client"
+          COURSE="$DATE/R1/C1"
 
-          for TYPE in course participants performances-detaillees
-          do
-            URL="$BASE"
-            if [ "$TYPE" != "course" ]; then
-              URL="$BASE/$TYPE"
-            fi
-            echo "TEST : $TYPE"
-            if curl -fsS --max-time 30 "$URL" -o "$TYPE.json" && python3 -m json.tool "$TYPE.json" > /dev/null
+          tester() {
+            echo "TEST : $1"
+            if curl -fsS --max-time 30 "$2" -o "$1.json" && python3 -m json.tool "$1.json" > /dev/null
             then
-              echo "JSON VALIDE : $TYPE"
+              echo "JSON VALIDE : $1"
             else
-              echo "ECHEC : $TYPE"
+              echo "ECHEC : $1"
+              ERREUR=1
             fi
-          done
+          }
+
+          ERREUR=0
+
+          tester programme "$BASE/61/programme/$COURSE"
+          tester participants "$BASE/1/programme/$COURSE/participants?specialisation=INTERNET"
+          tester performances "$BASE/61/programme/$COURSE/performances-detaillees/pretty"
+
+          exit "$ERREUR"
