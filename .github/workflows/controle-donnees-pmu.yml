@@ -1,0 +1,48 @@
+name: Controle donnees PMU
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Controle du contenu JSON
+        run: |
+          DATE=$(TZ=Europe/Paris date -d yesterday +%d%m%Y)
+          BASE="https://online.turfinfo.api.pmu.fr/rest/client"
+          COURSE="$DATE/R1/C1"
+
+          curl -fsS --max-time 30 "$BASE/61/programme/$COURSE" -o programme.json
+          curl -fsS --max-time 30 "$BASE/1/programme/$COURSE/participants?specialisation=INTERNET" -o participants.json
+          curl -fsS --max-time 30 "$BASE/61/programme/$COURSE/performances-detaillees/pretty" -o performances.json
+
+          python3 - <<'PY'
+          import json
+          from collections import Counter
+
+          def inspecter(obj, champs):
+              if isinstance(obj, dict):
+                  for k, v in obj.items():
+                      if v not in (None, "", [], {}):
+                          champs[k] += 1
+                      inspecter(v, champs)
+              elif isinstance(obj, list):
+                  for v in obj:
+                      inspecter(v, champs)
+
+          for nom in ["programme", "participants", "performances"]:
+              with open(nom + ".json") as f:
+                  donnees = json.load(f)
+              champs = Counter()
+              inspecter(donnees, champs)
+              print("\n=== " + nom.upper() + " ===")
+              print("Champs renseignes :", len(champs))
+              for cle, total in sorted(champs.items()):
+                  print(cle, ":", total)
+          PY
