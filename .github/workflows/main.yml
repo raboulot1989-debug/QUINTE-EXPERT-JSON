@@ -1,0 +1,20 @@
+name: Test JSON QUINTE EXPERT
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Recuperation et verification JSON
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            https://raw.githubusercontent.com/raboulot1989-debug/QUINTE-EXPERT-JSON/main/test.json \
+            -o test.json
+          python3 -c 'import json; d=json.load(open("test.json")); assert d["test"] is True and d["status"] == "OK"; print("SUCCES : JSON valide")'
