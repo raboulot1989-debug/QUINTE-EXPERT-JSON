@@ -1,1 +1,21 @@
+name: Test JSON PMU
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-pmu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Verification programme PMU
+        run: |
+          DATE=$(TZ=Europe/Paris date +%d%m%Y)
+          curl --fail --silent --show-error --max-time 30 \
+            "https://offline.turfinfo.api.pmu.fr/rest/client/7/programme/$DATE" \
+            -o pmu.json
+          python3 -c 'import json; d=json.load(open("pmu.json")); assert d["programme"]["reunions"]; print("SUCCES : programme PMU valide")'
