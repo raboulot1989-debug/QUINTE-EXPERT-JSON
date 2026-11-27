@@ -1,0 +1,33 @@
+name: Test PMU complet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-complet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Controle des donnees PMU
+        run: |
+          DATE=$(TZ=Europe/Paris date -d yesterday +%d%m%Y)
+          BASE="https://offline.turfinfo.api.pmu.fr/rest/client/7/programme/$DATE/R1/C1"
+
+          for TYPE in course participants performances-detaillees
+          do
+            URL="$BASE"
+            if [ "$TYPE" != "course" ]; then
+              URL="$BASE/$TYPE"
+            fi
+            echo "TEST : $TYPE"
+            if curl -fsS --max-time 30 "$URL" -o "$TYPE.json" && python3 -m json.tool "$TYPE.json" > /dev/null
+            then
+              echo "JSON VALIDE : $TYPE"
+            else
+              echo "ECHEC : $TYPE"
+            fi
+          done
